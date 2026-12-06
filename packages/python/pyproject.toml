@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "safechunk"
-version = "0.1.0"
+version = "0.2.0"
 description = "Intelligent text chunking for Telegram, Discord, and LLMs with Markdown, HTML, and Unicode safety"
 readme = "README.md"
 license = { text = "MIT" }
@@ -18,6 +18,9 @@ keywords = [
   "discord",
   "llm",
   "rag",
+  "langchain",
+  "llamaindex",
+  "aiogram",
   "markdown",
   "html",
   "unicode",

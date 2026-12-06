@@ -1,6 +1,6 @@
 # safechunk
 
-Intelligent text chunking for Telegram, Discord, and LLMs with Markdown, HTML, and Unicode grapheme safety. Zero runtime dependencies.
+Intelligent text chunking for Telegram, Discord, LangChain, LlamaIndex, and LLMs with Markdown, HTML, and Unicode grapheme safety. Zero runtime dependencies.
 
 ## Installation
 
@@ -17,6 +17,17 @@ parts = chunk("<b>Hello world from chunks</b>", max_size=20, format="html")
 # ['<b>Hello world</b>', '<b>from chunks</b>']
 
 telegram_parts = chunk(long_message, target="telegram", format="markdown")
+```
+
+## Built-in Zero-Dependency Adapters
+
+```python
+from safechunk.adapters import (
+    SafeChunkTextSplitter,       # LangChain compatible
+    SafeChunkNodeParser,         # LlamaIndex compatible
+    send_telegram_chunks_async,  # aiogram / python-telegram-bot
+    send_discord_chunks_async,   # discord.py
+)
 ```
 
 ## Options

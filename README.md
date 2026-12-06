@@ -1,6 +1,11 @@
 # safechunk
 
-Intelligent, zero-dependency text chunking for **Telegram**, **Discord**, and **LLMs** with identical behavior in **Python** and **TypeScript**.
+[![PyPI](https://img.shields.io/pypi/v/safechunk)](https://pypi.org/project/safechunk/)
+[![npm](https://img.shields.io/npm/v/safechunk)](https://www.npmjs.com/package/safechunk)
+[![CI](https://github.com/ProstoAndriuha/safechunk/actions/workflows/ci.yml/badge.svg)](https://github.com/ProstoAndriuha/safechunk/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+Intelligent, **zero-dependency** text chunking for **Telegram**, **Discord**, **LangChain**, **LlamaIndex**, and **LLMs** with identical behavior in **Python** and **TypeScript**.
 
 ```bash
 pip install safechunk   # Python >= 3.9
@@ -28,6 +33,59 @@ const parts = chunk("<b>Hello world from chunks</b>", { maxSize: 20, format: "ht
 - **Markup-safe splitting** — auto-closes and reopens Markdown fenced code blocks (` ``` `, `~~~`) and nested HTML tags (`<b>`, `<i>`, `<code>`, `<pre>`, `<a href="...">`, etc.) without breaking entities or attributes.
 - **Unicode-safe** — counts length in Unicode code points and never splits CRLF pairs, surrogate pairs, ZWJ emoji (`👨‍👩‍👧‍👦`), flags (`🇺🇦`), skin tones, or combining marks.
 - **Built-in presets** — `telegram` (`4096`), `discord` (`2000`), and `llm` (`4000`, default).
+- **Drop-in adapters** — zero-dependency adapters for **LangChain**, **LlamaIndex**, **Telegram** (`aiogram`, `python-telegram-bot`, `grammY`, `Telegraf`), and **Discord** (`discord.py`, `discord.js`).
+
+## Built-in Adapters
+
+### LangChain / LangChain.js
+
+```python
+from safechunk.adapters import SafeChunkTextSplitter
+
+splitter = SafeChunkTextSplitter(chunk_size=1000, chunk_overlap=100, format="markdown")
+docs = splitter.create_documents([markdown_text], metadatas=[{"source": "docs.md"}])
+```
+
+```ts
+import { SafeChunkTextSplitter } from "safechunk/adapters";
+
+const splitter = new SafeChunkTextSplitter({ chunkSize: 1000, chunkOverlap: 100, format: "markdown" });
+const docs = splitter.createDocuments([markdownText], [{ source: "docs.md" }]);
+```
+
+### LlamaIndex / LlamaIndex.TS
+
+```python
+from safechunk.adapters import SafeChunkNodeParser
+
+parser = SafeChunkNodeParser(chunk_size=1000, chunk_overlap=100, format="markdown")
+nodes = parser.get_nodes_from_documents(documents)
+```
+
+```ts
+import { SafeChunkNodeParser } from "safechunk/adapters";
+
+const parser = new SafeChunkNodeParser({ chunkSize: 1000, chunkOverlap: 100, format: "markdown" });
+const nodes = parser.getNodesFromDocuments(documents);
+```
+
+### Telegram & Discord Bots
+
+```python
+from safechunk.adapters import send_telegram_chunks_async, send_discord_chunks_async
+
+await send_telegram_chunks_async(message.answer, html_report, format="html", parse_mode="HTML")
+await send_discord_chunks_async(ctx.send, markdown_report, format="markdown")
+```
+
+```ts
+import { sendTelegramChunks, sendDiscordChunks } from "safechunk/adapters";
+
+await sendTelegramChunks((part) => ctx.reply(part, { parse_mode: "HTML" }), htmlReport);
+await sendDiscordChunks((part) => channel.send(part), markdownReport);
+```
+
+More runnable examples live in [`examples/`](./examples).
 
 ## Options
 
@@ -52,6 +110,7 @@ const parts = chunk("<b>Hello world from chunks</b>", { maxSize: 20, format: "ht
 - **npm:** https://www.npmjs.com/package/safechunk
 - **Specification:** [`SPEC.md`](./SPEC.md)
 - **Shared Fixtures:** [`fixtures/`](./fixtures)
+- **Contributing:** [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 
 ## License
 

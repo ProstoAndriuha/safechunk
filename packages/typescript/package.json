@@ -1,6 +1,6 @@
 {
   "name": "safechunk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Intelligent text chunking for Telegram, Discord, and LLMs with Markdown, HTML, and Unicode safety",
   "type": "module",
   "license": "MIT",
@@ -17,6 +17,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./adapters": {
+      "import": {
+        "types": "./dist/adapters.d.ts",
+        "default": "./dist/adapters.js"
+      },
+      "require": {
+        "types": "./dist/adapters.d.cts",
+        "default": "./dist/adapters.cjs"
+      }
     }
   },
   "files": [
@@ -32,6 +42,10 @@
     "discord",
     "llm",
     "rag",
+    "langchain",
+    "llamaindex",
+    "grammy",
+    "discord-js",
     "markdown",
     "html",
     "unicode"

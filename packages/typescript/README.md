@@ -1,6 +1,6 @@
 # safechunk
 
-Intelligent text chunking for Telegram, Discord, and LLMs with Markdown, HTML, and Unicode grapheme safety. Zero runtime dependencies.
+Intelligent text chunking for Telegram, Discord, LangChain.js, LlamaIndex.TS, and LLMs with Markdown, HTML, and Unicode grapheme safety. Zero runtime dependencies.
 
 ## Installation
 
@@ -23,6 +23,17 @@ const telegramParts = chunk(longMessage, {
   target: "telegram",
   format: "markdown",
 });
+```
+
+## Built-in Zero-Dependency Adapters
+
+```ts
+import {
+  SafeChunkTextSplitter, // LangChain.js compatible
+  SafeChunkNodeParser,   // LlamaIndex.TS compatible
+  sendTelegramChunks,    // grammY / Telegraf / node-telegram-bot-api
+  sendDiscordChunks,     // discord.js
+} from "safechunk/adapters";
 ```
 
 ## Options
