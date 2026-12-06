@@ -1,0 +1,145 @@
+{
+  "version": "0.1.0",
+  "cases": [
+    {
+      "id": "default_no_options",
+      "input": {
+        "text": "Hello, safechunk!"
+      },
+      "expected": [
+        "Hello, safechunk!"
+      ]
+    },
+    {
+      "id": "plain_fits_single_chunk",
+      "input": {
+        "text": "Hello, world!",
+        "max_size": 50
+      },
+      "expected": [
+        "Hello, world!"
+      ]
+    },
+    {
+      "id": "plain_paragraph_split",
+      "input": {
+        "text": "First paragraph.\n\nSecond paragraph.\n\nThird paragraph.",
+        "max_size": 25
+      },
+      "expected": [
+        "First paragraph.",
+        "Second paragraph.",
+        "Third paragraph."
+      ]
+    },
+    {
+      "id": "plain_line_split",
+      "input": {
+        "text": "Line one\nLine two\nLine three",
+        "max_size": 18
+      },
+      "expected": [
+        "Line one\nLine two",
+        "Line three"
+      ]
+    },
+    {
+      "id": "plain_sentence_split",
+      "input": {
+        "text": "Short one. And another long sentence here",
+        "max_size": 25
+      },
+      "expected": [
+        "Short one.",
+        "And another long sentence",
+        "here"
+      ]
+    },
+    {
+      "id": "plain_word_split",
+      "input": {
+        "text": "alpha beta gamma delta epsilon",
+        "max_size": 12
+      },
+      "expected": [
+        "alpha beta",
+        "gamma delta",
+        "epsilon"
+      ]
+    },
+    {
+      "id": "plain_overlap_words",
+      "input": {
+        "text": "one two three four five six",
+        "max_size": 14,
+        "overlap": 5
+      },
+      "expected": [
+        "one two three",
+        "three four",
+        "four five six"
+      ]
+    },
+    {
+      "id": "target_override_max_size",
+      "input": {
+        "text": "aaaa bbbb cccc",
+        "target": "telegram",
+        "max_size": 9
+      },
+      "expected": [
+        "aaaa bbbb",
+        "cccc"
+      ]
+    },
+    {
+      "id": "markdown_code_fence_split",
+      "input": {
+        "text": "```python\ndef add(a, b):\n    return a + b\n\ndef sub(a, b):\n    return a - b\n```",
+        "max_size": 52,
+        "format": "markdown"
+      },
+      "expected": [
+        "```python\ndef add(a, b):\n    return a + b\n```",
+        "```python\ndef sub(a, b):\n    return a - b\n```"
+      ]
+    },
+    {
+      "id": "markdown_code_fence_line_split_preserves_indent",
+      "input": {
+        "text": "```py\n    x = 1\n    y = 2\n    z = 3\n```",
+        "max_size": 25,
+        "format": "markdown"
+      },
+      "expected": [
+        "```py\n    x = 1\n```",
+        "```py\n    y = 2\n```",
+        "```py\n    z = 3\n```"
+      ]
+    },
+    {
+      "id": "html_simple_tag_split",
+      "input": {
+        "text": "<b>Hello world from chunks</b>",
+        "max_size": 20,
+        "format": "html"
+      },
+      "expected": [
+        "<b>Hello world</b>",
+        "<b>from chunks</b>"
+      ]
+    },
+    {
+      "id": "html_nested_tags_with_attrs",
+      "input": {
+        "text": "<b><a href=\"https://x.io\">click here now please</a></b>",
+        "max_size": 46,
+        "format": "html"
+      },
+      "expected": [
+        "<b><a href=\"https://x.io\">click here</a></b>",
+        "<b><a href=\"https://x.io\">now please</a></b>"
+      ]
+    }
+  ]
+}

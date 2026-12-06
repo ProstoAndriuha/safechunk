@@ -1,0 +1,202 @@
+{
+  "version": "0.1.0",
+  "cases": [
+    {
+      "id": "empty_string",
+      "input": {
+        "text": "",
+        "max_size": 100
+      },
+      "expected": []
+    },
+    {
+      "id": "whitespace_only",
+      "input": {
+        "text": "   \n\t\n  ",
+        "max_size": 100
+      },
+      "expected": []
+    },
+    {
+      "id": "hard_cut_long_word",
+      "input": {
+        "text": "abcdefghij",
+        "max_size": 4
+      },
+      "expected": [
+        "abcd",
+        "efgh",
+        "ij"
+      ]
+    },
+    {
+      "id": "unicode_emoji_codepoints",
+      "input": {
+        "text": "🚀🔥🎉✨💡",
+        "max_size": 3
+      },
+      "expected": [
+        "🚀🔥🎉",
+        "✨💡"
+      ]
+    },
+    {
+      "id": "unicode_zwj_emoji_atomic",
+      "input": {
+        "text": "A👨‍👩‍👧‍👦B",
+        "max_size": 7
+      },
+      "expected": [
+        "A",
+        "👨‍👩‍👧‍👦",
+        "B"
+      ]
+    },
+    {
+      "id": "unicode_flag_and_skin_tone_atomic",
+      "input": {
+        "text": "🇺🇦👍🏽",
+        "max_size": 3
+      },
+      "expected": [
+        "🇺🇦",
+        "👍🏽"
+      ]
+    },
+    {
+      "id": "unicode_combining_mark_atomic",
+      "input": {
+        "text": "cafe\u0301!",
+        "max_size": 4
+      },
+      "expected": [
+        "caf",
+        "e\u0301!"
+      ]
+    },
+    {
+      "id": "markdown_avoid_empty_fence",
+      "input": {
+        "text": "Intro text\n\n```js\nconst a = 1;\n```",
+        "max_size": 24,
+        "format": "markdown"
+      },
+      "expected": [
+        "Intro text",
+        "```js\nconst a = 1;\n```"
+      ]
+    },
+    {
+      "id": "markdown_tilde_fence_containing_backticks",
+      "input": {
+        "text": "~~~md\n```py\nx=1\n```\n~~~",
+        "max_size": 18,
+        "format": "markdown"
+      },
+      "expected": [
+        "~~~md\n```py\n~~~",
+        "~~~md\nx=1\n```\n~~~"
+      ]
+    },
+    {
+      "id": "html_entity_not_split",
+      "input": {
+        "text": "ab&amp;cd",
+        "max_size": 5,
+        "format": "html"
+      },
+      "expected": [
+        "ab",
+        "&amp;",
+        "cd"
+      ]
+    },
+    {
+      "id": "html_void_and_self_closing_tags",
+      "input": {
+        "text": "Hello<br>world<hr/>end",
+        "max_size": 14,
+        "format": "html"
+      },
+      "expected": [
+        "Hello<br>world",
+        "<hr/>end"
+      ]
+    },
+    {
+      "id": "html_avoid_empty_open_tag",
+      "input": {
+        "text": "Hello<b>world</b>",
+        "max_size": 12,
+        "format": "html"
+      },
+      "expected": [
+        "Hello",
+        "<b>world</b>"
+      ]
+    },
+    {
+      "id": "html_attr_with_gt_and_malformed_close",
+      "input": {
+        "text": "</i><a title=\"a > b\">one two</a>",
+        "max_size": 29,
+        "format": "html"
+      },
+      "expected": [
+        "</i><a title=\"a > b\">one</a>",
+        "<a title=\"a > b\">two</a>"
+      ]
+    },
+    {
+      "id": "error_max_size_zero",
+      "input": {
+        "text": "hi",
+        "max_size": 0
+      },
+      "expected_error": true
+    },
+    {
+      "id": "error_max_size_negative",
+      "input": {
+        "text": "hi",
+        "max_size": -10
+      },
+      "expected_error": true
+    },
+    {
+      "id": "error_overlap_negative",
+      "input": {
+        "text": "hi",
+        "max_size": 10,
+        "overlap": -1
+      },
+      "expected_error": true
+    },
+    {
+      "id": "error_overlap_ge_max_size",
+      "input": {
+        "text": "hello world",
+        "max_size": 5,
+        "overlap": 5
+      },
+      "expected_error": true
+    },
+    {
+      "id": "error_invalid_format",
+      "input": {
+        "text": "hi",
+        "max_size": 10,
+        "format": "xml"
+      },
+      "expected_error": true
+    },
+    {
+      "id": "error_invalid_target",
+      "input": {
+        "text": "hi",
+        "target": "slack"
+      },
+      "expected_error": true
+    }
+  ]
+}

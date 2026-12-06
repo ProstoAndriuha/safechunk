@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "safechunk"
+version = "0.1.0"
+description = "Intelligent text chunking for Telegram, Discord, and LLMs with Markdown, HTML, and Unicode safety"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+keywords = [
+  "chunk",
+  "chunking",
+  "text-splitting",
+  "telegram",
+  "discord",
+  "llm",
+  "rag",
+  "markdown",
+  "html",
+  "unicode",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Text Processing :: Markup :: HTML",
+  "Topic :: Text Processing :: Markup :: Markdown",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/ProstoAndriuha/safechunk"
+Repository = "https://github.com/ProstoAndriuha/safechunk"
+Issues = "https://github.com/ProstoAndriuha/safechunk/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/safechunk"]
