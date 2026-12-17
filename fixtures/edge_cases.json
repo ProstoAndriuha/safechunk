@@ -66,12 +66,60 @@
     {
       "id": "unicode_combining_mark_atomic",
       "input": {
-        "text": "cafe\u0301!",
+        "text": "café!",
         "max_size": 4
       },
       "expected": [
         "caf",
-        "e\u0301!"
+        "é!"
+      ]
+    },
+    {
+      "id": "unicode_cjk_hard_cut",
+      "input": {
+        "text": "漢字仮名交じり文",
+        "max_size": 3
+      },
+      "expected": [
+        "漢字仮",
+        "名交じ",
+        "り文"
+      ]
+    },
+    {
+      "id": "unicode_arabic_diacritics_atomic",
+      "input": {
+        "text": "AبِّB",
+        "max_size": 3
+      },
+      "expected": [
+        "A",
+        "بِّ",
+        "B"
+      ]
+    },
+    {
+      "id": "unicode_skin_tone_boundary",
+      "input": {
+        "text": "A👍🏿B",
+        "max_size": 2
+      },
+      "expected": [
+        "A",
+        "👍🏿",
+        "B"
+      ]
+    },
+    {
+      "id": "unicode_consecutive_regional_indicator_pairs",
+      "input": {
+        "text": "🇿🇦🇯🇵🇧🇷",
+        "max_size": 3
+      },
+      "expected": [
+        "🇿🇦",
+        "🇯🇵",
+        "🇧🇷"
       ]
     },
     {
