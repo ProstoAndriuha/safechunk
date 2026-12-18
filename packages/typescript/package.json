@@ -4,6 +4,9 @@
   "description": "Intelligent text chunking for Telegram, Discord, and LLMs with Markdown, HTML, and Unicode safety",
   "type": "module",
   "license": "MIT",
+  "bin": {
+    "safechunk": "dist/cli.js"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -8,6 +8,19 @@ Intelligent text chunking for Telegram, Discord, LangChain, LlamaIndex, and LLMs
 pip install safechunk
 ```
 
+## Command line
+
+Read a UTF-8 document from standard input and write the chunks to standard output.
+
+```sh
+python -m safechunk --format markdown --target discord --json < notes.md
+```
+
+By default, a line containing `---` separates chunks. Use `--json` for a JSON
+array that preserves embedded newlines and separator lines. The options
+`--format`, `--target`, `--max-size` and `--overlap` match the library.
+Run with `--help` for usage.
+
 ## Quick Start
 
 ```python

@@ -143,3 +143,18 @@ Within the available budget (accounting for closing overhead of any currently op
 - If that slice begins mid-word and contains whitespace, advance past the first whitespace run so overlap starts at a word boundary; strip leading spaces/tabs (outside `<pre>`/code).
 - In `markdown` and `html`, overlap stops at fence/tag boundaries so unmatched tags or fences are never copied into the next chunk.
 - Always clamp overlap as needed to guarantee strict forward progress of at least 1 atomic unit per chunk.
+
+---
+
+## 7. Command-line interface
+
+Both `python -m safechunk` and `npx safechunk` read one UTF-8 document from
+standard input, preserving line endings. The options `--format`, `--target`,
+`--max-size` and `--overlap` follow the defaults and validation in section 2.
+Sizes and overlaps use decimal digits.
+
+By default, join the chunks with `\n---\n` and add no other characters.
+`--json` writes a compact JSON array followed by a newline. For empty or
+whitespace-only input the respective outputs are an empty string and `[]`
+followed by a newline. Invalid options produce a diagnostic on stderr,
+no stdout and exit code 2. `--help` exits successfully without reading stdin.
