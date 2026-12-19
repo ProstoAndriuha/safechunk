@@ -8,4 +8,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Split standard input into separated chunks or a JSON array with `python -m safechunk` and `npx safechunk`.
 - Initial public repository setup, documentation, tests, and community templates (`GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/FUNDING.yml`).
