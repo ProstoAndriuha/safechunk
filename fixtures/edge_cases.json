@@ -64,6 +64,52 @@
       ]
     },
     {
+      "id": "unicode_cjk_without_spaces",
+      "input": {
+        "text": "漢字かな",
+        "max_size": 2
+      },
+      "expected": [
+        "漢字",
+        "かな"
+      ]
+    },
+    {
+      "id": "unicode_arabic_fatha_atomic",
+      "input": {
+        "text": "Aب\u064eB",
+        "max_size": 2
+      },
+      "expected": [
+        "A",
+        "ب\u064e",
+        "B"
+      ]
+    },
+    {
+      "id": "unicode_skin_tone_at_boundary",
+      "input": {
+        "text": "A👍🏽B",
+        "max_size": 2
+      },
+      "expected": [
+        "A",
+        "👍🏽",
+        "B"
+      ]
+    },
+    {
+      "id": "unicode_consecutive_flag_pairs",
+      "input": {
+        "text": "🇺🇦🇯🇵",
+        "max_size": 3
+      },
+      "expected": [
+        "🇺🇦",
+        "🇯🇵"
+      ]
+    },
+    {
       "id": "unicode_combining_mark_atomic",
       "input": {
         "text": "cafe\u0301!",
