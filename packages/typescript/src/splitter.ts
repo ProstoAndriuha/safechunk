@@ -11,6 +11,7 @@ export interface ChunkOptions {
   target?: Target;
   format?: Format;
   overlap?: number;
+  lengthFn?: (text: string) => number;
 }
 
 export const TARGET_LIMITS: Readonly<Record<Target, number>> = {
@@ -428,6 +429,27 @@ function advanceState(state: OpenState, tok: Token): void {
   }
 }
 
+// Probe whole prefixes, then refine the window without measuring every grapheme.
+function prefixEnd(
+  tokens: Token[], start: number, prefix: string, budget: number, measure: (s: string) => number,
+): number {
+  const fits = (end: number) =>
+    measure(prefix + tokens.slice(start, end).map((t) => t.raw).join("")) <= budget;
+  let low = start;
+  let high = Math.min(tokens.length, start + budget);
+  while (fits(high)) {
+    if (high === tokens.length) return high;
+    low = high;
+    high = Math.min(tokens.length, start + 2 * (high - start));
+  }
+  while (low + 1 < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+
 function computeOverlapTokens(
   tokens: Token[],
   chunkStart: number,
@@ -437,25 +459,32 @@ function computeOverlapTokens(
   overlap: number,
   preserveIndent: boolean,
   maxBodyBudget: number,
+  measure?: (s: string) => number,
 ): Token[] {
-  if (overlap <= 0 || maxBodyBudget <= 1 || nextStart >= tokens.length) {
+  if (overlap <= 0 || nextStart >= tokens.length) {
     return [];
   }
 
   const firstOrigLen = tokens[nextStart].cpLen;
-  if (firstOrigLen >= maxBodyBudget) {
+  if (!measure && firstOrigLen >= maxBodyBudget) {
     return [];
   }
 
   const collected: Token[] = [];
   let collectedLen = 0;
+  let suffix = "";
   let idx = splitEnd - 1;
   while (idx >= chunkStart) {
     const tok = tokens[idx];
     if (tok.kind !== "CLUSTER") break;
-    if (collectedLen + tok.cpLen > overlap) break;
+    if (measure) {
+      suffix = tok.raw + suffix;
+      collectedLen = measure(suffix);
+    } else {
+      collectedLen += tok.cpLen;
+    }
+    if (collectedLen > overlap) break;
     collected.push(tok);
-    collectedLen += tok.cpLen;
     idx -= 1;
   }
 
@@ -491,6 +520,10 @@ function computeOverlapTokens(
       ? sepTokens.slice(0, 1)
       : sepTokens;
   const combined = [...collected, ...sepToUse];
+  if (measure) {
+    // Trimming can change tokenization. The next pass checks the full chunk.
+    return measure(collected.map((t) => t.raw).join("")) <= overlap ? combined : [];
+  }
   let combinedLen = 0;
   for (const t of combined) combinedLen += t.cpLen;
 
@@ -548,12 +581,24 @@ function validateOptions(options: ChunkOptions): {
 /** Split text into chunks preserving document structure, markup, and Unicode graphemes. */
 export function chunk(text: string, options: ChunkOptions = {}): string[] {
   const { effectiveMaxSize, format, overlap } = validateOptions(options);
+  const { lengthFn } = options;
+  if (lengthFn !== undefined && typeof lengthFn !== "function") {
+    throw new RangeError("lengthFn must be a function.");
+  }
+  function measure(value: string): number {
+    if (!lengthFn) return cpLen(value);
+    const size = lengthFn(value);
+    if (!Number.isInteger(size) || size < 0) {
+      throw new RangeError("lengthFn must return a non-negative integer.");
+    }
+    return size;
+  }
 
   if (text.length === 0 || text.trim().length === 0) {
     return [];
   }
 
-  if (cpLen(text) <= effectiveMaxSize) {
+  if (measure(text) <= effectiveMaxSize) {
     return [text];
   }
 
@@ -577,12 +622,19 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
 
     const reopenPrefix = openState.reopenPrefix();
     const reopenLen = cpLen(reopenPrefix);
-    let remainingLen = 0;
-    for (let i = start; i < tokens.length; i += 1) {
-      remainingLen += tokens[i].cpLen;
+    let end = tokens.length;
+    let fits: boolean;
+    if (lengthFn) {
+      end = prefixEnd(tokens, start, reopenPrefix, effectiveMaxSize, measure);
+      fits = end === tokens.length;
+    } else {
+      let remainingLen = 0;
+      for (let i = start; i < tokens.length; i += 1) {
+        remainingLen += tokens[i].cpLen;
+      }
+      fits = reopenLen + remainingLen <= effectiveMaxSize;
     }
-
-    if (reopenLen + remainingLen <= effectiveMaxSize) {
+    if (fits) {
       let rem = "";
       for (let i = start; i < tokens.length; i += 1) {
         rem += tokens[i].raw;
@@ -593,15 +645,20 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
 
     const simState = openState.asInherited();
     let usedLen = reopenLen;
-    const bestByTier = new Map<number, Candidate>();
+    const candidates = new Map<number, Candidate[]>();
+    function record(candidate: Candidate): void {
+      const previous = candidates.get(candidate.tier);
+      if (lengthFn && previous) previous.push(candidate);
+      else candidates.set(candidate.tier, [candidate]);
+    }
     let hasNonWs = false;
     const minNextStart = start + overlapPrefixLen;
 
     let k = start;
     const nTokens = tokens.length;
-    while (k < nTokens) {
+    while (k < end) {
       const tok = tokens[k];
-      if (usedLen + tok.cpLen > effectiveMaxSize) {
+      if (!lengthFn && usedLen + tok.cpLen > effectiveMaxSize) {
         break;
       }
 
@@ -613,7 +670,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
       k += 1;
 
       if (k === nTokens) {
-        bestByTier.set(1, {
+        record({
           tier: 1,
           endIdx: k,
           nextStart: k,
@@ -625,8 +682,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
       }
 
       const endsWithNl = isNewline(tokens[k - 1]);
-      const closeLen = simState.closeLen(endsWithNl);
-      if (usedLen + closeLen > effectiveMaxSize) {
+      if (!lengthFn && usedLen + simState.closeLen(endsWithNl) > effectiveMaxSize) {
         continue;
       }
 
@@ -644,7 +700,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
       // Tier 1: Paragraph break
       if (isNewline(nxt) && k + 1 < nTokens && isNewline(tokens[k + 1])) {
         if (k + 2 > minNextStart) {
-          bestByTier.set(1, {
+          record({
             tier: 1,
             endIdx: k,
             nextStart: k + 2,
@@ -659,7 +715,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
       // Tier 2: Line break
       if (isNewline(nxt)) {
         if (k + 1 > minNextStart) {
-          bestByTier.set(2, {
+          record({
             tier: 2,
             endIdx: k,
             nextStart: k + 1,
@@ -678,7 +734,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
           ns += 1;
         }
         if (ns > minNextStart) {
-          bestByTier.set(3, {
+          record({
             tier: 3,
             endIdx: k,
             nextStart: ns,
@@ -698,7 +754,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
             ns += 1;
           }
           if (ns > minNextStart) {
-            bestByTier.set(4, {
+            record({
               tier: 4,
               endIdx: k,
               nextStart: ns,
@@ -713,7 +769,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
 
       // Tier 5: Grapheme-safe hard cut
       if (k > minNextStart) {
-        bestByTier.set(5, {
+        record({
           tier: 5,
           endIdx: k,
           nextStart: k,
@@ -726,13 +782,28 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
 
     let chosen: Candidate | undefined;
     for (const tier of [1, 2, 3, 4, 5]) {
-      const cand = bestByTier.get(tier);
-      if (cand !== undefined) {
-        chosen = cand;
+      const choices = candidates.get(tier);
+      if (!choices) continue;
+      for (let i = choices.length - 1; i >= 0; i -= 1) {
+        const candidate = choices[i];
+        if (lengthFn) {
+          // Tokenizers can merge across boundaries. Check the exact output.
+          const body = tokens.slice(start, candidate.endIdx).map((t) => t.raw).join("");
+          const suffix = candidate.state.closeSuffix(candidate.endsWithNl);
+          if (measure(reopenPrefix + body + suffix) > effectiveMaxSize) continue;
+        }
+        chosen = candidate;
         break;
       }
+      if (chosen) break;
     }
 
+    if (!chosen && lengthFn && overlapPrefixLen) {
+      // Retry without optional overlap before emitting an oversized atom.
+      start += overlapPrefixLen;
+      overlapPrefixLen = 0;
+      continue;
+    }
     if (chosen === undefined) {
       const fallbackState = openState.asInherited();
       let endIdx = Math.min(nTokens, Math.max(start + 1, minNextStart + 1));
@@ -777,6 +848,7 @@ export function chunk(text: string, options: ChunkOptions = {}): string[] {
         overlap,
         nextOpen.preserveIndent(),
         maxBodyBudget,
+        lengthFn ? measure : undefined,
       );
       if (overlapTokens.length > 0) {
         nextOverlapPrefixLen = overlapTokens.length;

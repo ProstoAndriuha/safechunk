@@ -94,7 +94,29 @@ More runnable examples live in [`examples/`](./examples).
 | `max_size` / `maxSize` | `int` / `number` | `None` / `undefined` | Max chunk length in Unicode code points (overrides `target`) |
 | `target` | `"telegram" \| "discord" \| "llm"` | `None` / `undefined` | Platform limit (`4096`, `2000`, `4000`) |
 | `format` | `"plain" \| "markdown" \| "html"` | `"plain"` | Markup-aware splitting mode |
-| `overlap` | `int` / `number` | `0` | Code-point overlap copied into the next chunk |
+| `overlap` | `int` / `number` | `0` | Maximum content overlap in the selected units |
+| `length_fn` / `lengthFn` | function | Unicode code points | Measure a string in tokens, bytes or other units |
+
+### Custom budgets
+
+Supply a synchronous function that returns a non-negative integer. For a token
+budget, pass your tokenizer's count function, for example
+`length_fn=lambda s: len(encoder.encode(s))` in Python. The library adds no
+tokenizer dependency. For a UTF-8 byte budget, these calls both return
+`["甲乙", "丙丁"]`.
+
+```python
+chunk("甲乙丙丁", max_size=6, length_fn=lambda s: len(s.encode("utf-8")))
+```
+
+```ts
+const encoder = new TextEncoder();
+chunk("甲乙丙丁", { maxSize: 6, lengthFn: s => encoder.encode(s).length });
+```
+
+The counter measures each complete chunk, including inserted tags and fences.
+Use the same unit for overlap. An indivisible grapheme or markup unit can still
+exceed a very small budget.
 
 ## Breakpoint Priority
 
