@@ -6,6 +6,7 @@ import { TARGET_LIMITS, chunk, type ChunkOptions, type Format, type Target } fro
 
 interface FixtureCase {
   id: string;
+  measure?: "utf8" | "pairs";
   input: {
     text: string;
     max_size?: number;
@@ -48,6 +49,23 @@ describe("safechunk shared fixtures", () => {
 });
 
 describe("safechunk TypeScript specifics", () => {
+  it.each(loadCases("custom_length.json"))("$id", ({ input, measure, expected }) => {
+    const { text, ...options } = input;
+    const measures = {
+      utf8: (s: string) => new TextEncoder().encode(s).length,
+      pairs: (s: string) => Math.ceil(Array.from(s).length / 2),
+    };
+    expect(chunk(text, { ...options, lengthFn: measures[measure!] })).toEqual(expected);
+  });
+
+  it("validates the callback and its result", () => {
+    expect(() => chunk("abc", { lengthFn: 3 as never })).toThrow(RangeError);
+    for (const value of [true, -1, 0.5, Infinity, NaN, "1"]) {
+      expect(() => chunk("abc", { lengthFn: () => value as number })).toThrow(RangeError);
+    }
+    expect(chunk("abc", { maxSize: 1, lengthFn: () => 0 })).toEqual(["abc"]);
+  });
+
   it("supports camelCase maxSize and rejects conflicting maxSize/max_size", () => {
     expect(chunk("aaaa bbbb cccc", { maxSize: 9 })).toEqual(["aaaa bbbb", "cccc"]);
     expect(() => chunk("hello", { maxSize: 10, max_size: 12 })).toThrow(RangeError);
