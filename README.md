@@ -104,6 +104,32 @@ More runnable examples live in [`examples/`](./examples).
 4. Word boundary (space / tab)
 5. Grapheme-safe hard cut
 
+## Throughput benchmark
+
+Run from the repository root with Python 3.9+ and Node.js 18+. Rebuild after
+changing the TypeScript source.
+
+```sh
+(cd packages/typescript && npm ci && npm run build)
+python3 benchmarks/throughput.py
+```
+
+The [driver](benchmarks/throughput.py) generates two 1 MB (1,000,000 UTF-8 bytes)
+documents with English, Chinese and emoji, using fenced code in Markdown and
+nested tags and entities in HTML. Both implementations receive the same bytes,
+with a limit of 4,000 code points and no overlap. The driver compares the final
+chunk arrays and exits with an error if they differ.
+
+Example baseline on macOS arm64, revision `4b8f988`. Each cell reports input MB/s
+from the median of three calls to `chunk` after one warm-up. Timings exclude
+startup, input generation, I/O and comparison. Results depend on hardware,
+runtime and document structure.
+
+| Format | Chunks | Python 3.12.13 | TypeScript (Node.js 24.14.1) |
+| --- | ---: | ---: | ---: |
+| Markdown | 217 | 0.309 | 4.813 |
+| HTML | 209 | 0.271 | 4.640 |
+
 ## Packages & Links
 
 - **PyPI:** https://pypi.org/project/safechunk/
