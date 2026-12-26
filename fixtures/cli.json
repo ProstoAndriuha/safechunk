@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "id": "plain_separator",
+      "args": ["--max-size", "5"],
+      "stdin": "hello world",
+      "stdout": "hello\n---\nworld"
+    },
+    {
+      "id": "markdown_fence",
+      "args": ["--format", "markdown", "--max-size", "18"],
+      "stdin": "~~~md\n```py\nx=1\n```\n~~~",
+      "stdout": "~~~md\n```py\n~~~\n---\n~~~md\nx=1\n```\n~~~"
+    },
+    {
+      "id": "html_json",
+      "args": ["--format", "html", "--max-size=20", "--json"],
+      "stdin": "<b>Hello world from chunks</b>",
+      "stdout": "[\"<b>Hello world</b>\",\"<b>from chunks</b>\"]\n"
+    },
+    {
+      "id": "overlap",
+      "args": ["--target", "discord", "--max-size", "14", "--overlap", "5", "--json"],
+      "stdin": "one two three four five six",
+      "stdout": "[\"one two three\",\"three four\",\"four five six\"]\n"
+    },
+    {
+      "id": "unicode_crlf",
+      "args": ["--json"],
+      "stdin": "你好 👋🏽\r\nnext\n",
+      "stdout": "[\"你好 👋🏽\\r\\nnext\\n\"]\n"
+    },
+    {"id": "empty", "args": [], "stdin": "", "stdout": ""},
+    {"id": "whitespace_json", "args": ["--json"], "stdin": " \t\n", "stdout": "[]\n"},
+    {"id": "unknown_option", "args": ["--unknown"], "stdin": "hi", "error": true},
+    {"id": "zero_size", "args": ["--max-size", "0"], "stdin": "", "error": true},
+    {"id": "fractional_size", "args": ["--max-size", "2.5"], "stdin": "hi", "error": true},
+    {"id": "bad_overlap", "args": ["--overlap", "4", "--max-size", "4"], "stdin": "hello", "error": true},
+    {"id": "bad_format", "args": ["--format", "other"], "stdin": "hi", "error": true},
+    {"id": "bad_target", "args": ["--target", "other"], "stdin": "hi", "error": true}
+  ]
+}
