@@ -53,6 +53,19 @@
       ]
     },
     {
+      "id": "whatsapp_zwj_and_crlf_with_size_override",
+      "input": {
+        "target": "whatsapp",
+        "text": "12345👨‍👩‍👧‍👦\r\nABC",
+        "max_size": 8
+      },
+      "expected": [
+        "12345",
+        "👨‍👩‍👧‍👦",
+        "ABC"
+      ]
+    },
+    {
       "id": "unicode_flag_and_skin_tone_atomic",
       "input": {
         "text": "🇺🇦👍🏽",

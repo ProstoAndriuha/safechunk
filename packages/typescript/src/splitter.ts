@@ -2,7 +2,7 @@
 
 import { cpLen, segmentGraphemes } from "./grapheme.js";
 
-export type Target = "telegram" | "discord" | "llm";
+export type Target = "telegram" | "whatsapp" | "discord" | "llm";
 export type Format = "plain" | "markdown" | "html";
 
 export interface ChunkOptions {
@@ -16,11 +16,12 @@ export interface ChunkOptions {
 
 export const TARGET_LIMITS: Readonly<Record<Target, number>> = {
   telegram: 4096,
+  whatsapp: 4096,
   discord: 2000,
   llm: 4000,
 };
 
-const VALID_TARGETS = new Set<string>(["telegram", "discord", "llm"]);
+const VALID_TARGETS = new Set<string>(["telegram", "whatsapp", "discord", "llm"]);
 const VALID_FORMATS = new Set<string>(["plain", "markdown", "html"]);
 
 const VOID_HTML_TAGS = new Set<string>([
@@ -542,7 +543,7 @@ function validateOptions(options: ChunkOptions): {
   const { maxSize, max_size, target, format = "plain", overlap = 0 } = options;
 
   if (target !== undefined && !VALID_TARGETS.has(target)) {
-    throw new RangeError(`Invalid target: ${String(target)}. Expected "telegram", "discord", or "llm".`);
+    throw new RangeError(`Invalid target: ${String(target)}. Expected "telegram", "whatsapp", "discord", or "llm".`);
   }
 
   if (!VALID_FORMATS.has(format)) {

@@ -36,7 +36,7 @@ def test_shared_error_fixtures(case: dict[str, Any]) -> None:
 
 
 def test_target_limits_defaults() -> None:
-    assert TARGET_LIMITS == {"telegram": 4096, "discord": 2000, "llm": 4000}
+    assert TARGET_LIMITS == {"telegram": 4096, "whatsapp": 4096, "discord": 2000, "llm": 4000}
 
     discord_text = "a" * 2005
     discord_chunks = chunk(discord_text, target="discord")
@@ -67,6 +67,13 @@ def test_length_fn_validation() -> None:
         with pytest.raises(ValueError):
             chunk("abc", length_fn=lambda _: value)  # type: ignore[arg-type,return-value]
     assert chunk("abc", max_size=1, length_fn=lambda _: 0) == ["abc"]
+
+
+def test_whatsapp_boundaries() -> None:
+    prefix = "a" * 4095
+    assert chunk(prefix + "🚀", target="whatsapp") == [prefix + "🚀"]
+    assert chunk(prefix + "👩🏽‍💻", target="whatsapp") == [prefix, "👩🏽‍💻"]
+    assert chunk(prefix + "\r\nend", target="whatsapp") == [prefix, "end"]
 
 
 def test_rejects_bool_arguments() -> None:

@@ -35,7 +35,7 @@ from safechunk.adapters import (
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `max_size` | `int \| None` | `None` | Max chunk size in Unicode code points (overrides `target`) |
-| `target` | `"telegram" \| "discord" \| "llm" \| None` | `None` | Preset limit (`4096`, `2000`, `4000`; default `4000`) |
+| `target` | `"telegram" \| "whatsapp" \| "discord" \| "llm" \| None` | `None` | Telegram and WhatsApp `4096`, Discord `2000`, LLM `4000` (default) |
 | `format` | `"plain" \| "markdown" \| "html"` | `"plain"` | Markup-aware splitting mode |
 | `overlap` | `int` | `0` | Code-point overlap between adjacent chunks |
 

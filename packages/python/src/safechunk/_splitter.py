@@ -8,16 +8,17 @@ from typing import Callable, Literal, Optional
 
 from ._grapheme import cp_len, segment_graphemes
 
-Target = Literal["telegram", "discord", "llm"]
+Target = Literal["telegram", "whatsapp", "discord", "llm"]
 Format = Literal["plain", "markdown", "html"]
 
 TARGET_LIMITS: dict[Target, int] = {
     "telegram": 4096,
+    "whatsapp": 4096,
     "discord": 2000,
     "llm": 4000,
 }
 
-_VALID_TARGETS = ("telegram", "discord", "llm")
+_VALID_TARGETS = ("telegram", "whatsapp", "discord", "llm")
 _VALID_FORMATS = ("plain", "markdown", "html")
 
 _VOID_HTML_TAGS = frozenset(
