@@ -1,0 +1,71 @@
+{
+  "version": "0.2.0",
+  "cases": [
+    {
+      "id": "short_input_over_byte_limit",
+      "measure": "utf8",
+      "input": {"text": "甲乙丙丁", "max_size": 6},
+      "expected": ["甲乙", "丙丁"]
+    },
+    {
+      "id": "grapheme_boundary",
+      "measure": "utf8",
+      "input": {"text": "éx", "max_size": 3},
+      "expected": ["é", "x"]
+    },
+    {
+      "id": "single_oversized_grapheme",
+      "measure": "utf8",
+      "input": {"text": "a👍🏽b", "max_size": 3},
+      "expected": ["a", "👍🏽", "b"]
+    },
+    {
+      "id": "non_additive",
+      "measure": "pairs",
+      "input": {"text": "abcdefghi", "max_size": 2},
+      "expected": ["abcd", "efgh", "i"]
+    },
+    {
+      "id": "whole_text_fits",
+      "measure": "pairs",
+      "input": {"text": "abcd", "max_size": 2},
+      "expected": ["abcd"]
+    },
+    {
+      "id": "count_markup_together",
+      "measure": "pairs",
+      "input": {"text": "<b>abcdef</b>", "max_size": 5, "format": "html"},
+      "expected": ["<b>abc</b>", "<b>def</b>"]
+    },
+    {
+      "id": "html_bytes",
+      "measure": "utf8",
+      "input": {"text": "<b>甲乙丙</b>", "max_size": 13, "format": "html"},
+      "expected": ["<b>甲乙</b>", "<b>丙</b>"]
+    },
+    {
+      "id": "fence_bytes",
+      "measure": "utf8",
+      "input": {"text": "```\n甲乙丙\n```", "max_size": 14, "format": "markdown"},
+      "expected": ["```\n甲乙\n```", "```\n丙\n```"]
+    },
+    {
+      "id": "overlap_bytes",
+      "measure": "utf8",
+      "input": {"text": "甲 乙 丙", "max_size": 7, "format": "plain", "overlap": 3},
+      "expected": ["甲 乙", "乙 丙"]
+    },
+    {
+      "id": "drop_overlap_for_progress",
+      "measure": "utf8",
+      "input": {"text": "a bc 👍🏽", "max_size": 4, "format": "plain", "overlap": 2},
+      "expected": ["a bc", "👍🏽"]
+    },
+    {
+      "id": "token_overlap",
+      "measure": "pairs",
+      "input": {"text": "aa bb cc", "max_size": 3, "format": "plain", "overlap": 1},
+      "expected": ["aa bb", "bb cc"]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 
 from ._grapheme import cp_len, segment_graphemes
 
@@ -426,6 +426,29 @@ class _Candidate:
     ends_with_nl: bool
 
 
+def _prefix_end(
+    tokens: list[_Token], start: int, prefix: str, budget: int, measure: Callable[[str], int]
+) -> int:
+    """Probe whole prefixes, then refine the window without measuring every grapheme."""
+    def fits(end: int) -> bool:
+        return measure(prefix + "".join(t.raw for t in tokens[start:end])) <= budget
+
+    low = start
+    high = min(len(tokens), start + budget)
+    while fits(high):
+        if high == len(tokens):
+            return high
+        low = high
+        high = min(len(tokens), start + 2 * (high - start))
+    while low + 1 < high:
+        mid = (low + high) // 2
+        if fits(mid):
+            low = mid
+        else:
+            high = mid
+    return low
+
+
 def _compute_overlap_tokens(
     tokens: list[_Token],
     chunk_start: int,
@@ -435,25 +458,31 @@ def _compute_overlap_tokens(
     overlap: int,
     preserve_indent: bool,
     max_body_budget: int,
+    measure: Optional[Callable[[str], int]],
 ) -> list[_Token]:
-    if overlap <= 0 or max_body_budget <= 1 or next_start >= len(tokens):
+    if overlap <= 0 or next_start >= len(tokens):
         return []
 
     first_orig_len = tokens[next_start].cp_len
-    if first_orig_len >= max_body_budget:
+    if measure is None and first_orig_len >= max_body_budget:
         return []
 
     collected: list[_Token] = []
     collected_len = 0
+    suffix = ""
     idx = split_end - 1
     while idx >= chunk_start:
         tok = tokens[idx]
         if tok.kind != "CLUSTER":
             break
-        if collected_len + tok.cp_len > overlap:
+        if measure is None:
+            collected_len += tok.cp_len
+        else:
+            suffix = tok.raw + suffix
+            collected_len = measure(suffix)
+        if collected_len > overlap:
             break
         collected.append(tok)
-        collected_len += tok.cp_len
         idx -= 1
 
     if not collected:
@@ -486,6 +515,10 @@ def _compute_overlap_tokens(
 
     sep_to_use = sep_tokens[:1] if (not preserve_indent and sep_tokens and all(_is_horiz_ws(t) for t in sep_tokens)) else sep_tokens
     combined = collected + sep_to_use
+    if measure is not None:
+        # Trimming a prefix can change tokenization. The next pass checks the
+        # full chunk, including the separator, markup and new content.
+        return combined if measure("".join(t.raw for t in collected)) <= overlap else []
     combined_len = sum(t.cp_len for t in combined)
     if combined_len + first_orig_len > max_body_budget:
         return []
@@ -531,14 +564,26 @@ def chunk(
     target: Optional[Target] = None,
     format: Format = "plain",
     overlap: int = 0,
+    length_fn: Optional[Callable[[str], int]] = None,
 ) -> list[str]:
     """Split text into chunks preserving document structure, markup, and Unicode graphemes."""
     effective_max_size = _validate_options(max_size, target, format, overlap)
 
+    if length_fn is not None and not callable(length_fn):
+        raise ValueError("length_fn must be callable.")
+
+    def measure(value: str) -> int:
+        if length_fn is None:
+            return cp_len(value)
+        size = length_fn(value)
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ValueError("length_fn must return a non-negative integer.")
+        return size
+
     if not text or not text.strip():
         return []
 
-    if cp_len(text) <= effective_max_size:
+    if measure(text) <= effective_max_size:
         return [text]
 
     tokens = _tokenize(text, format)
@@ -554,23 +599,34 @@ def chunk(
 
         reopen_prefix = open_state.reopen_prefix()
         reopen_len = cp_len(reopen_prefix)
-        remaining_len = sum(t.cp_len for t in tokens[start:])
-
-        if reopen_len + remaining_len <= effective_max_size:
+        end = len(tokens)
+        if length_fn is None:
+            fits = reopen_len + sum(t.cp_len for t in tokens[start:]) <= effective_max_size
+        else:
+            end = _prefix_end(tokens, start, reopen_prefix, effective_max_size, measure)
+            fits = end == len(tokens)
+        if fits:
             chunks.append(reopen_prefix + "".join(t.raw for t in tokens[start:]))
             break
 
         sim_state = open_state.as_inherited()
         used_len = reopen_len
-        best_by_tier: dict[int, _Candidate] = {}
+        candidates: dict[int, list[_Candidate]] = {}
+
+        def record(candidate: _Candidate) -> None:
+            if length_fn is None:
+                candidates[candidate.tier] = [candidate]
+            else:
+                candidates.setdefault(candidate.tier, []).append(candidate)
+
         has_non_ws = False
         min_next_start = start + overlap_prefix_len
 
         k = start
         n_tokens = len(tokens)
-        while k < n_tokens:
+        while k < end:
             tok = tokens[k]
-            if used_len + tok.cp_len > effective_max_size:
+            if length_fn is None and used_len + tok.cp_len > effective_max_size:
                 break
 
             _advance_state(sim_state, tok)
@@ -580,19 +636,18 @@ def chunk(
             k += 1
 
             if k == n_tokens:
-                best_by_tier[1] = _Candidate(
+                record(_Candidate(
                     tier=1,
                     end_idx=k,
                     next_start=k,
                     sep_tokens=[],
                     state=sim_state.clone(),
                     ends_with_nl=_is_newline(tokens[k - 1]),
-                )
+                ))
                 break
 
             ends_with_nl = _is_newline(tokens[k - 1])
-            close_len = sim_state.close_len(ends_with_nl)
-            if used_len + close_len > effective_max_size:
+            if length_fn is None and used_len + sim_state.close_len(ends_with_nl) > effective_max_size:
                 continue
 
             if sim_state.has_empty_new_wrapper():
@@ -607,27 +662,27 @@ def chunk(
             # Tier 1: Paragraph break
             if _is_newline(nxt) and k + 1 < n_tokens and _is_newline(tokens[k + 1]):
                 if k + 2 > min_next_start:
-                    best_by_tier[1] = _Candidate(
+                    record(_Candidate(
                         tier=1,
                         end_idx=k,
                         next_start=k + 2,
                         sep_tokens=tokens[k : k + 2],
                         state=sim_state.clone(),
                         ends_with_nl=ends_with_nl,
-                    )
+                    ))
                 continue
 
             # Tier 2: Line break
             if _is_newline(nxt):
                 if k + 1 > min_next_start:
-                    best_by_tier[2] = _Candidate(
+                    record(_Candidate(
                         tier=2,
                         end_idx=k,
                         next_start=k + 1,
                         sep_tokens=tokens[k : k + 1],
                         state=sim_state.clone(),
                         ends_with_nl=ends_with_nl,
-                    )
+                    ))
                 continue
 
             # Tier 3: Sentence boundary
@@ -636,14 +691,14 @@ def chunk(
                 while ns < n_tokens and _is_horiz_ws(tokens[ns]):
                     ns += 1
                 if ns > min_next_start:
-                    best_by_tier[3] = _Candidate(
+                    record(_Candidate(
                         tier=3,
                         end_idx=k,
                         next_start=ns,
                         sep_tokens=tokens[k:ns],
                         state=sim_state.clone(),
                         ends_with_nl=ends_with_nl,
-                    )
+                    ))
                 continue
 
             # Tier 4: Word boundary
@@ -653,32 +708,47 @@ def chunk(
                     while ns < n_tokens and _is_horiz_ws(tokens[ns]):
                         ns += 1
                     if ns > min_next_start:
-                        best_by_tier[4] = _Candidate(
+                        record(_Candidate(
                             tier=4,
                             end_idx=k,
                             next_start=ns,
                             sep_tokens=tokens[k:ns],
                             state=sim_state.clone(),
                             ends_with_nl=ends_with_nl,
-                        )
+                        ))
                     continue
 
             # Tier 5: Hard cut
             if k > min_next_start:
-                best_by_tier[5] = _Candidate(
+                record(_Candidate(
                     tier=5,
                     end_idx=k,
                     next_start=k,
                     sep_tokens=[],
                     state=sim_state.clone(),
                     ends_with_nl=ends_with_nl,
-                )
+                ))
 
         chosen: Optional[_Candidate] = None
         for tier in (1, 2, 3, 4, 5):
-            if tier in best_by_tier:
-                chosen = best_by_tier[tier]
+            for candidate in reversed(candidates.get(tier, [])):
+                if length_fn is not None:
+                    # A tokenizer may merge across boundaries. Check the exact
+                    # serialized output even when the raw prefix fit.
+                    body = "".join(t.raw for t in tokens[start:candidate.end_idx])
+                    suffix = candidate.state.close_suffix(candidate.ends_with_nl)
+                    if measure(reopen_prefix + body + suffix) > effective_max_size:
+                        continue
+                chosen = candidate
                 break
+            if chosen is not None:
+                break
+
+        if chosen is None and length_fn is not None and overlap_prefix_len:
+            # Retry without optional overlap before emitting an oversized atom.
+            start += overlap_prefix_len
+            overlap_prefix_len = 0
+            continue
 
         if chosen is None:
             sim_state = open_state.as_inherited()
@@ -720,6 +790,7 @@ def chunk(
                 overlap=overlap,
                 preserve_indent=next_open.preserve_indent(),
                 max_body_budget=max_body_budget,
+                measure=measure if length_fn is not None else None,
             )
             if overlap_tokens:
                 next_overlap_prefix_len = len(overlap_tokens)

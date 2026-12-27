@@ -9,7 +9,7 @@
 ### Python (`safechunk`, Python >= 3.9)
 
 ```python
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 
 Target = Literal["telegram", "discord", "llm"]
 Format = Literal["plain", "markdown", "html"]
@@ -27,6 +27,7 @@ def chunk(
     target: Optional[Target] = None,
     format: Format = "plain",
     overlap: int = 0,
+    length_fn: Optional[Callable[[str], int]] = None,
 ) -> list[str]:
     ...
 ```
@@ -43,6 +44,7 @@ export interface ChunkOptions {
   target?: Target;
   format?: Format;
   overlap?: number;
+  lengthFn?: (text: string) => number;
 }
 
 export const TARGET_LIMITS: Readonly<Record<Target, number>> = {
@@ -72,15 +74,16 @@ Raise `ValueError` (Python) or `RangeError` (TypeScript) if:
 - `target` is provided (not `None`/`undefined`) and not in `("telegram", "discord", "llm")`
 - `format` is not in `("plain", "markdown", "html")`
 - (TypeScript only) both `maxSize` and `max_size` are provided with different values
+- The supplied `length_fn` / `lengthFn` is not callable or returns a value other than a non-negative integer.
 
 ---
 
 ## 3. Length Measurement & Grapheme Integrity
 
-- **Code point counting:** All chunk sizes and `overlap` lengths are measured in **Unicode code points** (`len(s)` in Python, `Array.from(s).length` in JS) on the **serialized output chunk** (including any auto-closed or reopened tags/fences).
-- **Length invariant:** Every normal chunk satisfies `cp_len(chunk) <= effective_max_size`.
+- **Counting:** By default, measure chunk sizes and `overlap` in Unicode code points. An optional synchronous `length_fn` / `lengthFn` sets the unit for both. The callback must be deterministic and may be called on partial strings.
+- **Length invariant:** Every normal chunk satisfies `measure(chunk) <= effective_max_size`. Measure the complete serialized output, including reopened and auto-closed tags or fences. Counts need not be additive. If a longer prefix can cost less than a shorter one, the search may produce a smaller chunk than strictly necessary.
 - **Empty / whitespace-only input:** Returns `[]`.
-- **Single-chunk fast path:** If `cp_len(text) <= effective_max_size`, returns `[text]` unchanged (after validation).
+- **Single-chunk fast path:** If `measure(text) <= effective_max_size`, returns `[text]` unchanged (after validation).
 - **Atomic grapheme clusters:** Never split inside:
   - `\r\n` (CRLF pair)
   - UTF-16 surrogate pairs (handled naturally via Unicode code points)
@@ -139,7 +142,7 @@ Within the available budget (accounting for closing overhead of any currently op
 ## 6. `overlap` Rules
 
 - Default is `0`.
-- When `overlap > 0`, take up to `overlap` Unicode code points from the end of the previous chunk's content (at an atomic grapheme boundary).
+- When `overlap > 0`, take up to `overlap` measured units from the end of the previous chunk's content (at an atomic grapheme boundary). A copied separator counts toward the next chunk's total budget.
 - If that slice begins mid-word and contains whitespace, advance past the first whitespace run so overlap starts at a word boundary; strip leading spaces/tabs (outside `<pre>`/code).
 - In `markdown` and `html`, overlap stops at fence/tag boundaries so unmatched tags or fences are never copied into the next chunk.
 - Always clamp overlap as needed to guarantee strict forward progress of at least 1 atomic unit per chunk.

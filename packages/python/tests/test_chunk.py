@@ -51,6 +51,24 @@ def test_target_limits_defaults() -> None:
     assert [len(c) for c in llm_chunks] == [4000, 5]
 
 
+@pytest.mark.parametrize("case", _load_cases("custom_length.json"), ids=lambda case: case["id"])
+def test_custom_length(case: dict[str, Any]) -> None:
+    measures = {
+        "utf8": lambda text: len(text.encode("utf-8")),
+        "pairs": lambda text: (len(text) + 1) // 2,
+    }
+    assert chunk(**case["input"], length_fn=measures[case["measure"]]) == case["expected"]
+
+
+def test_length_fn_validation() -> None:
+    with pytest.raises(ValueError):
+        chunk("abc", length_fn=3)  # type: ignore[arg-type]
+    for value in (True, -1, 0.5, float("inf"), float("nan"), "1"):
+        with pytest.raises(ValueError):
+            chunk("abc", length_fn=lambda _: value)  # type: ignore[arg-type,return-value]
+    assert chunk("abc", max_size=1, length_fn=lambda _: 0) == ["abc"]
+
+
 def test_rejects_bool_arguments() -> None:
     with pytest.raises(ValueError):
         chunk("hello", max_size=True)  # type: ignore[arg-type]
