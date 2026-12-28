@@ -31,4 +31,4 @@ jobs:
           base: origin/${{ github.base_ref }}
           head: HEAD
           test-cmd: "python -m pip install --no-build-isolation --no-deps -e packages/python && pytest packages/python"
-          strict: "false"
+          strict: "true"
