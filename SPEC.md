@@ -11,11 +11,12 @@
 ```python
 from typing import Callable, Literal, Optional
 
-Target = Literal["telegram", "discord", "llm"]
+Target = Literal["telegram", "whatsapp", "discord", "llm"]
 Format = Literal["plain", "markdown", "html"]
 
 TARGET_LIMITS: dict[Target, int] = {
     "telegram": 4096,
+    "whatsapp": 4096,
     "discord": 2000,
     "llm": 4000,
 }
@@ -35,7 +36,7 @@ def chunk(
 ### TypeScript (`safechunk`, strict mode, ESM + CJS + `.d.ts`)
 
 ```ts
-export type Target = "telegram" | "discord" | "llm";
+export type Target = "telegram" | "whatsapp" | "discord" | "llm";
 export type Format = "plain" | "markdown" | "html";
 
 export interface ChunkOptions {
@@ -49,6 +50,7 @@ export interface ChunkOptions {
 
 export const TARGET_LIMITS: Readonly<Record<Target, number>> = {
   telegram: 4096,
+  whatsapp: 4096,
   discord: 2000,
   llm: 4000,
 };
@@ -71,7 +73,7 @@ export function chunk(text: string, options?: ChunkOptions): string[];
 Raise `ValueError` (Python) or `RangeError` (TypeScript) if:
 - `max_size` is provided and is not a positive integer (`<= 0`, boolean, float/non-integer, `NaN`, `Infinity`)
 - `overlap` is not a non-negative integer (`< 0`, boolean, non-integer, `NaN`, `Infinity`) or `overlap >= effective_max_size`
-- `target` is provided (not `None`/`undefined`) and not in `("telegram", "discord", "llm")`
+- `target` is provided (not `None`/`undefined`) and not in `("telegram", "whatsapp", "discord", "llm")`
 - `format` is not in `("plain", "markdown", "html")`
 - (TypeScript only) both `maxSize` and `max_size` are provided with different values
 - The supplied `length_fn` / `lengthFn` is not callable or returns a value other than a non-negative integer.

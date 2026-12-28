@@ -72,10 +72,17 @@ describe("safechunk TypeScript specifics", () => {
   });
 
   it("applies TARGET_LIMITS defaults", () => {
-    expect(TARGET_LIMITS).toEqual({ telegram: 4096, discord: 2000, llm: 4000 });
+    expect(TARGET_LIMITS).toEqual({ telegram: 4096, whatsapp: 4096, discord: 2000, llm: 4000 });
     expect(chunk("a".repeat(2005), { target: "discord" }).map((s) => s.length)).toEqual([2000, 5]);
     expect(chunk("b".repeat(4100), { target: "telegram" }).map((s) => s.length)).toEqual([4096, 4]);
     expect(chunk("c".repeat(4005)).map((s) => s.length)).toEqual([4000, 5]);
+  });
+
+  it("keeps graphemes and CRLF intact at the WhatsApp limit", () => {
+    const prefix = "a".repeat(4095);
+    expect(chunk(prefix + "🚀", { target: "whatsapp" })).toEqual([prefix + "🚀"]);
+    expect(chunk(prefix + "👩🏽‍💻", { target: "whatsapp" })).toEqual([prefix, "👩🏽‍💻"]);
+    expect(chunk(prefix + "\r\nend", { target: "whatsapp" })).toEqual([prefix, "end"]);
   });
 
   it("emits oversized single grapheme cluster without splitting", () => {

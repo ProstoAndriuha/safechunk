@@ -54,7 +54,7 @@ import {
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `maxSize` | `number` | `undefined` | Max chunk size in Unicode code points (overrides `target`) |
-| `target` | `"telegram" \| "discord" \| "llm"` | `undefined` | Preset limit (`4096`, `2000`, `4000`; default `4000`) |
+| `target` | `"telegram" \| "whatsapp" \| "discord" \| "llm"` | `undefined` | Telegram and WhatsApp `4096`, Discord `2000`, LLM `4000` (default) |
 | `format` | `"plain" \| "markdown" \| "html"` | `"plain"` | Markup-aware splitting mode |
 | `overlap` | `number` | `0` | Code-point overlap between adjacent chunks |
 

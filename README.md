@@ -46,7 +46,7 @@ Run with `--help` for usage.
 - **100% cross-language parity** — both packages pass the same shared JSON fixture suite in [`fixtures/`](./fixtures).
 - **Markup-safe splitting** — auto-closes and reopens Markdown fenced code blocks (` ``` `, `~~~`) and nested HTML tags (`<b>`, `<i>`, `<code>`, `<pre>`, `<a href="...">`, etc.) without breaking entities or attributes.
 - **Unicode-safe** — counts length in Unicode code points and never splits CRLF pairs, surrogate pairs, ZWJ emoji (`👨‍👩‍👧‍👦`), flags (`🇺🇦`), skin tones, or combining marks.
-- **Built-in presets** — `telegram` (`4096`), `discord` (`2000`), and `llm` (`4000`, default).
+- **Built-in presets** — `telegram` and `whatsapp` (`4096` each), `discord` (`2000`), and `llm` (`4000`, default).
 - **Drop-in adapters** — zero-dependency adapters for **LangChain**, **LlamaIndex**, **Telegram** (`aiogram`, `python-telegram-bot`, `grammY`, `Telegraf`), and **Discord** (`discord.py`, `discord.js`).
 
 ## Built-in Adapters
@@ -106,7 +106,7 @@ More runnable examples live in [`examples/`](./examples).
 | Option (Python / TS) | Type | Default | Description |
 | --- | --- | --- | --- |
 | `max_size` / `maxSize` | `int` / `number` | `None` / `undefined` | Max chunk length in Unicode code points (overrides `target`) |
-| `target` | `"telegram" \| "discord" \| "llm"` | `None` / `undefined` | Platform limit (`4096`, `2000`, `4000`) |
+| `target` | `"telegram" \| "whatsapp" \| "discord" \| "llm"` | `None` / `undefined` | Telegram and WhatsApp `4096`, Discord `2000`, LLM `4000` (default) |
 | `format` | `"plain" \| "markdown" \| "html"` | `"plain"` | Markup-aware splitting mode |
 | `overlap` | `int` / `number` | `0` | Maximum content overlap in the selected units |
 | `length_fn` / `lengthFn` | function | Unicode code points | Measure a string in tokens, bytes or other units |
